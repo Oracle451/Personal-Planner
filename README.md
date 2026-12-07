@@ -1,10 +1,12 @@
+<p align="center"><img src="assets/logo.svg" alt="Iron Man Planner logo: an outlined apple" width="96"></p>
+
 # Iron Man Planner
 
 This is a group project for CS-386 (Software Engineering)
 
 The Iron Man Planner is a fitness and nutrition tracker that allows groups such as athletes, trainers, and health conscious people to efficiently manage aspects of their fitness tasks by integrating all of these key elements into a single platform.
 
-Current Version: 1.0.0
+Current Version: 1.1.0 (see [ROADMAP.md](ROADMAP.md) for where it is heading)
 
 ## Features
 
@@ -16,7 +18,7 @@ Current Version: 1.0.0
 - **To-Do List**: A generic to do list where less pressing tasks are meant to be put (Similar to short term reminders instead of schedules appointments)
 - **Workout Planner**: System that allows you to pick an assortment of workouts and put them all together into one collection.
 - **Workout Library**: List of workouts you can do containing a description of each workout, what part of your body it is training, and its expected calorie burn.
-- **Save file export and load feature**: Store the users data in cookies but allow them the option to export their data to a separate file then load that file back into the cookies in their web browser. (This way if they want to clear cookies, they can still retain their information)
+- **Save file export and load feature**: Data lives in the browser's local storage. Export it to a JSON file and load it back later, either merged with what you already have or replacing it. Older v1.0 save files still load.
 - **Streak feature**: If the user stays consistent with meeting their exercise goal and staying within their daily calorie intake then have a streak counter startup that increases by one for each day gained.
 
 ---

@@ -1,14 +1,18 @@
 /**
  * calendar.js
- * 
- * This module contains functions for managing the calendar display and navigation
- * in the application.
+ *
+ * Draws the month grid and handles month navigation.
  */
 
 let onScreenDate = new Date();
 
+const MAX_TASKS_IN_CELL = 2;
+
+/**
+ * Moves the calendar to another month and redraws it.
+ * Parameter: {number} num - 1 = next month, -1 = previous month, 0 = just redraw.
+ */
 function updateOnScreen(num) {
-  // Updates the displayed month based on navigation input
   switch (num) {
     case 1:
       onScreenDate = new Date(onScreenDate.getFullYear(), onScreenDate.getMonth() + 2, 0);
@@ -20,102 +24,137 @@ function updateOnScreen(num) {
       break;
   }
 
-  // Sets the month and year text in the UI
-  document.getElementById('current-month').textContent = `${onScreenDate.toLocaleString('default', { month: 'long' })} : ${onScreenDate.getFullYear().toString()}`;
-  // Refreshes the calendar display
+  document.getElementById("current-month").textContent = `${onScreenDate.toLocaleString("default", {
+    month: "long",
+  })} ${onScreenDate.getFullYear()}`;
   generateCalendar(onScreenDate);
+}
+
+/** Jumps back to the current month. */
+function goToToday() {
+  onScreenDate = new Date();
+  updateOnScreen(0);
+}
+
+/**
+ * Shows the month that contains a YYYY-MM-DD date (used after adding a task to another month).
+ */
+function showMonthOf(dateString) {
+  const [year, month] = dateString.split("-").map(Number);
+  if (!year || !month) return;
+  if (year !== onScreenDate.getFullYear() || month - 1 !== onScreenDate.getMonth()) {
+    onScreenDate = new Date(year, month - 1, 1);
+  }
+}
+
+/** Redraws everything that depends on tasks. Called after a task is added, edited or removed. */
+function refreshTaskViews() {
+  generateCalendar(onScreenDate);
+  populateUpcomingEvents();
 }
 
 function generateCalendar(today) {
   const calendarElement = document.getElementById("calendar");
-  // Clears previous calendar content
   calendarElement.innerHTML = "";
-  let monthday = today.getDate(); /* gets the day in the month */
-  let last_day = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-  let days_in_month = last_day.getDate(); /* gets the length of this month */
-  let weekday = new Date(today.getFullYear(), today.getMonth(), 1).getDay(); /* gets the first weekday of this month */
 
-  // Get current date for comparison
-  const currentDate = new Date();
-  const currentYear = currentDate.getFullYear();
-  const currentMonth = currentDate.getMonth();
-  const currentDay = currentDate.getDate();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstWeekday = new Date(year, month, 1).getDay();
+  const daysInPrevMonth = new Date(year, month, 0).getDate();
+  // Only draw the weeks this month needs (4-6 rows), not a fixed 6.
+  const totalCells = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
 
-  /* creates filler before this month */
-  for (let i = 0; i < weekday; i++) {
-    const dateElement = document.createElement("div");
-    dateElement.className = "inactive-date";
-    calendarElement.appendChild(dateElement);
+  const now = new Date();
+  const isThisMonth = year === now.getFullYear() && month === now.getMonth();
+
+  /* Muted days from the previous month */
+  for (let i = 0; i < firstWeekday; i++) {
+    calendarElement.appendChild(makeFillerCell(daysInPrevMonth - firstWeekday + 1 + i));
   }
 
-  /* creates days of the month */
-  for (let i = 1; i <= days_in_month; i++) {
-    const dateElement = document.createElement("div");
-    let task = document.createElement("div");
-    let dateString = generateDateString(i);
-
-    dateElement.className = "date";
-    dateElement.textContent = i;
-    dateElement.addEventListener("click", () => openPopup(i));
-
-    // Highlight current date with different color if it matches
-    if (today.getFullYear() === currentYear && today.getMonth() === currentMonth && i === currentDay) {
-      dateElement.classList.add("current-date");
-    }
-
-    if (localStorage.getItem(`${dateString}-stat`) !== null) {
-      let status = localStorage.getItem(`${dateString}-stat`);
-      dateElement.classList.remove("good", "decent", "bad");
-      if (status) {
-        let rating = document.createElement("div");
-        rating.classList.add("day-rating");
-        switch (status) {
-          case "good":
-            rating.style.backgroundColor = "#4CAF50";
-            break;
-          case "decent":
-            rating.style.backgroundColor = "#FFC107";
-            break;
-          case "bad":
-            rating.style.backgroundColor = "#FF5722";
-            break;
-        }
-        dateElement.appendChild(rating);
-      }
-    }
-
-    /* Based on dateString, attempts to add Tasks for that day*/
-    if (doesDayHaveTasks(dateString)) {
-      let taskAmount = localStorage.getItem(`${dateString}-taskAmount`);
-      let taskStart = localStorage.getItem(`${dateString}-taskStart`);
-
-      task.className = "task";
-      task.textContent = `${localStorage.getItem(`${dateString}-task${taskStart}`)} ${localStorage.getItem(`${dateString}-time${taskStart}`)}`;
-      dateElement.appendChild(task);
-
-      if (taskAmount - taskStart > 0) {
-        task = document.createElement("div");
-        task.className = "see-More";
-        task.textContent = `See ${taskAmount - taskStart} more...`;
-        dateElement.appendChild(task);
-      }
-    }
-
-    calendarElement.appendChild(dateElement);
-
+  /* Days of this month */
+  for (let day = 1; day <= daysInMonth; day++) {
+    calendarElement.appendChild(makeDayCell(day, isThisMonth && day === now.getDate()));
   }
 
-  /* creates filler after this month */
-  for (let i = 0; i > days_in_month + weekday - 42; i--) {
-    const dateElement = document.createElement("div");
-    dateElement.className = "inactive-date";
-    calendarElement.appendChild(dateElement);
+  /* Muted days from the next month */
+  const trailing = totalCells - firstWeekday - daysInMonth;
+  for (let i = 1; i <= trailing; i++) {
+    calendarElement.appendChild(makeFillerCell(i));
   }
-
-  // Adds event listener to the add-task button and updates UI
-  document.getElementById(`add-task`).addEventListener("click", () => addTaskPopup());
-  setTheme();
-  updateStreak();
 }
 
+function makeFillerCell(number) {
+  const cell = document.createElement("div");
+  cell.className = "inactive-date";
+  cell.setAttribute("aria-hidden", "true");
+  const num = document.createElement("span");
+  num.className = "date-num";
+  num.textContent = number;
+  cell.appendChild(num);
+  return cell;
+}
 
+function makeDayCell(day, isToday) {
+  const dateString = generateDateString(day);
+  const tasks = getTasksForDate(dateString);
+  const status = localStorage.getItem(`${dateString}-stat`);
+
+  const cell = document.createElement("div");
+  cell.className = "date";
+  if (isToday) cell.classList.add("current-date");
+  cell.dataset.day = day;
+  cell.setAttribute("role", "button");
+  cell.tabIndex = 0;
+
+  const fullDate = new Date(onScreenDate.getFullYear(), onScreenDate.getMonth(), day).toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+  const taskNote = tasks.length ? `, ${tasks.length} ${tasks.length === 1 ? "task" : "tasks"}` : "";
+  const statusNote = status ? `, rated ${status}` : "";
+  cell.setAttribute("aria-label", `${fullDate}${taskNote}${statusNote}`);
+
+  const num = document.createElement("span");
+  num.className = "date-num";
+  num.textContent = day;
+  cell.appendChild(num);
+
+  if (status === "good" || status === "decent" || status === "bad") {
+    const rating = document.createElement("span");
+    rating.className = `day-rating ${status}`;
+    rating.title = `Rated ${status}`;
+    cell.appendChild(rating);
+  }
+
+  tasks.slice(0, MAX_TASKS_IN_CELL).forEach((task) => {
+    const chip = document.createElement("div");
+    chip.className = "task";
+    const time = document.createElement("span");
+    time.className = "task-time";
+    time.textContent = task.time;
+    const title = document.createElement("span");
+    title.className = "task-title";
+    title.textContent = task.title;
+    chip.append(time, " ", title);
+    cell.appendChild(chip);
+  });
+
+  if (tasks.length > MAX_TASKS_IN_CELL) {
+    const more = document.createElement("div");
+    more.className = "see-More";
+    more.textContent = `+${tasks.length - MAX_TASKS_IN_CELL} more`;
+    cell.appendChild(more);
+  }
+
+  cell.addEventListener("click", () => openPopup(day));
+  cell.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openPopup(day);
+    }
+  });
+  return cell;
+}
