@@ -45,6 +45,40 @@ html {
     -webkit-text-size-adjust: 100%;
 }
 
+/* Scrollbars: thin, no track, tinted from the text color so they suit every theme.
+   The sidebar and popups hide theirs until you hover or scroll them. */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, currentColor 24%, transparent) transparent;
+}
+
+.sidebar,
+.popup-overlay {
+    scrollbar-color: transparent transparent;
+}
+
+.sidebar:hover,
+.popup-overlay:hover {
+    scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent;
+}
+
+/* Older Safari does not know the standard properties */
+@supports not (scrollbar-width: thin) {
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        border-radius: 8px;
+        background: rgba(128, 128, 128, 0.35);
+    }
+}
+
 body {
     margin: 0;
     font-family: var(--font);
@@ -471,6 +505,11 @@ textarea {
 
 .calorie-sub {
     font-size: 0.9rem;
+}
+
+.calorie-sub .muted {
+    display: block;
+    margin-top: 2px;
 }
 
 .macro-row {
