@@ -1,115 +1,102 @@
 /**
- * Adds a new task to localStorage or updates an existing one.
- * Parameter: {number} taskNumb - The task number (0 for new).
- * Parameter: {string} oldDate - The previous date if editing.
+ * testedFunctions.js - Data helpers for tasks, dates, calories and streaks.
+ *
+ * Everything in this file works on localStorage (and, for populateUpcomingEvents,
+ * a tiny bit of DOM) so it can be unit tested with Jest. UI code lives in
+ * script.js, calendar.js, meals.js, workout.js and theme.js.
+ *
+ * Task storage format (kept from v1.0 so existing saves keep working):
+ *   `${date}-taskStart`, `${date}-taskAmount` - first and last slot in use
+ *   `${date}-task{n}`, `-desc{n}`, `-time{n}`, `-addy{n}` - the task in slot n
  */
-function addTask(taskNumb, oldDate) {
-    const date = document.getElementById("date").value;
-    const time = fixTime(document.getElementById("time").value);
-    const address = document.getElementById("location").value;
-    const desc = document.getElementById("desc").value;
-    const title = document.getElementById("title").value;
-    const givenDate = oldDate || "";
 
-    if (title && date && time !== ":NaN am") {
-        if (!localStorage.getItem(`${date}-taskAmount`)) {
-            localStorage.setItem(`${date}-taskStart`, "1");
-            localStorage.setItem(`${date}-taskAmount`, "1");
-            localStorage.setItem(`${date}-task1`, title);
-            localStorage.setItem(`${date}-desc1`, desc);
-            localStorage.setItem(`${date}-time1`, time);
-            localStorage.setItem(`${date}-addy1`, address);
-        } else {
-            let taskAmount =
-                taskNumb && givenDate === date
-                    ? taskNumb
-                    : parseInt(localStorage.getItem(`${date}-taskAmount`)) + 1;
-            localStorage.setItem(`${date}-taskAmount`, taskAmount);
-            localStorage.setItem(`${date}-task${taskAmount}`, title);
-            localStorage.setItem(`${date}-desc${taskAmount}`, desc);
-            localStorage.setItem(`${date}-time${taskAmount}`, time);
-            localStorage.setItem(`${date}-addy${taskAmount}`, address);
-        }
-
-        if (givenDate !== date && taskNumb) {
-            removeTask(givenDate, taskNumb);
-        }
-    }
-}
-
-function populateUpcomingEvents() {
-    const today = new Date();
-    let taskCount = 0;
-
-    document.getElementById("upcoming-event-sect").innerHTML =
-        `
-        <h2><u>Upcoming Events</u></h2>
-        <p id="no-Tasks">Nothing to do...</p>`;
-
-    for (i = 0; i < 8; i++) {
-
-        const dateString = generateDateString(today.getDate() + i, true);
-        if (doesDayHaveTasks(dateString)) {
-            const taskAmount = localStorage.getItem(`${dateString}-taskAmount`);
-            const taskStart = localStorage.getItem(`${dateString}-taskStart`);
-
-            for (let k = taskStart; k <= taskAmount; k++) {
-                if (taskCount < 5) {
-                    const task = document.createElement("div");
-                    taskCount++;
-                    task.className = "upcoming-event";
-                    task.innerHTML = `
-                    <p><u>${localStorage.getItem(`${dateString}-task${k}`)}</u></p>
-                    <p>Date: ${dateString}</p>
-                    <p>Time: ${localStorage.getItem(`${dateString}-time${k}`)}</p>
-                    <p>Where: ${localStorage.getItem(`${dateString}-addy${k}`) || "No Address"}</p>
-                    <p>
-                        ${localStorage.getItem(`${dateString}-desc${k}`) || "No Desc..."}
-                    </p>
-                    `;
-
-                    document.getElementById("upcoming-event-sect").appendChild(task);
-                } else {
-                    k = taskAmount + 2;
-                }
-            }
-        }
-    }
-
-    if (taskCount > 0) {
-        document.getElementById("no-Tasks").innerHTML = '';
-    } else {
-        document.getElementById("no-Tasks").innerHTML = 'Nothing to do...';
-
-    }
-    setTheme();
-}
-
+/* ------------------------------------------------------------------------- */
+/* Small helpers                                                             */
+/* ------------------------------------------------------------------------- */
 
 /**
- * Removes a task from localStorage and shifts remaining tasks.
- * Parameter: {string} when - The date string of the task.
- * Parameter: {number} which - The task number to remove.
+ * Escapes text so it is safe to place inside innerHTML or an attribute value.
+ * Everything a user can type (task titles, meal names...) goes through this.
  */
-function removeTask(when, which) {
-    const taskStart = parseInt(localStorage.getItem(`${when}-taskStart`));
-    localStorage.setItem(`${when}-task${which}`, localStorage.getItem(`${when}-task${taskStart}`));
-    localStorage.setItem(`${when}-desc${which}`, localStorage.getItem(`${when}-desc${taskStart}`));
-    localStorage.setItem(`${when}-time${which}`, localStorage.getItem(`${when}-time${taskStart}`));
-    localStorage.setItem(`${when}-addy${which}`, localStorage.getItem(`${when}-addy${taskStart}`));
-    localStorage.setItem(`${when}-taskStart`, taskStart + 1);
-
-    localStorage.removeItem(`${when}-task${taskStart}`);
-    localStorage.removeItem(`${when}-desc${taskStart}`);
-    localStorage.removeItem(`${when}-time${taskStart}`);
-    localStorage.removeItem(`${when}-addy${taskStart}`);
-
-    location.reload();
+function escapeHtml(value) {
+    return String(value === null || value === undefined ? "" : value).replace(
+        /[&<>"']/g,
+        (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])
+    );
 }
 
 /**
- * Checks if a day has any tasks in localStorage.
- * Parameter: {string} dateString - The date string to check.
+ * Formats a Date as YYYY-MM-DD using the *local* time zone.
+ * (toISOString() uses UTC, which gives tomorrow's date every evening in the US.)
+ */
+function formatLocalDate(date) {
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/**
+ * Builds a YYYY-MM-DD string for a day number.
+ * Parameter: {number} day - Day of the month (overflow rolls into other months).
+ * Parameter: {boolean} bool - true = relative to the real current month,
+ *                             false/undefined = relative to the month on screen.
+ */
+function generateDateString(day, bool) {
+    const base = bool ? new Date() : onScreenDate;
+    return formatLocalDate(new Date(base.getFullYear(), base.getMonth(), day));
+}
+
+/**
+ * Formats a 24-hour "HH:MM" string into 12-hour format with am/pm ("1:05 pm").
+ */
+function fixTime(timeStr) {
+    const [hours, minutes] = timeStr.split(":");
+    let hourNum = parseInt(hours);
+    const minuteNum = parseInt(minutes);
+
+    if (hourNum > 0 && hourNum <= 12) {
+        timeStr = `${hourNum}`;
+    } else if (hourNum > 12) {
+        timeStr = `${hourNum - 12}`;
+    } else if (hourNum === 0) {
+        timeStr = "12";
+    }
+
+    timeStr += minuteNum < 10 ? `:0${minuteNum}` : `:${minuteNum}`;
+    timeStr += hourNum >= 12 ? " pm" : " am";
+    return timeStr;
+}
+
+/**
+ * Converts "5:30 pm" into minutes after midnight (1050). Returns null if it can't be read.
+ */
+function timeToMinutes(timeStr) {
+    const match = /^(\d{1,2}):(\d{2})\s*(am|pm)$/i.exec(String(timeStr || "").trim());
+    if (!match) return null;
+    let hours = parseInt(match[1], 10) % 12;
+    if (match[3].toLowerCase() === "pm") hours += 12;
+    return hours * 60 + parseInt(match[2], 10);
+}
+
+/**
+ * Converts "12:15 am" into the "00:15" value an <input type="time"> needs.
+ * Returns "" if the text can't be read.
+ */
+function timeTo24Hour(timeStr) {
+    const minutes = timeToMinutes(timeStr);
+    if (minutes === null) return "";
+    const hh = String(Math.floor(minutes / 60)).padStart(2, "0");
+    const mm = String(minutes % 60).padStart(2, "0");
+    return `${hh}:${mm}`;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Tasks                                                                     */
+/* ------------------------------------------------------------------------- */
+
+/**
+ * Checks if a day has any tasks in localStorage. Also tidies up the
+ * bookkeeping keys of days whose tasks were all removed.
  * @returns {boolean} True if tasks exist, false otherwise.
  */
 function doesDayHaveTasks(dateString) {
@@ -131,81 +118,223 @@ function doesDayHaveTasks(dateString) {
     return true;
 }
 
-
 /**
- * Formats a time string into a 12-hour format with AM/PM.
- * Parameter: {string} timeStr - The time string (e.g., "13:05").
- * @returns {string} The formatted time (e.g., "1:05 pm").
+ * Returns the tasks of one day as objects, earliest time first.
+ * Each task: { index, title, time, desc, addy }
  */
-function fixTime(timeStr) {
-    const [hours, minutes] = timeStr.split(":");
-    let hourNum = parseInt(hours);
-    const minuteNum = parseInt(minutes);
+function getTasksForDate(dateString) {
+    if (!doesDayHaveTasks(dateString)) return [];
 
-    if (hourNum > 0 && hourNum <= 12) {
-        timeStr = `${hourNum}`;
-    } else if (hourNum > 12) {
-        timeStr = `${hourNum - 12}`;
-    } else if (hourNum === 0) {
-        timeStr = "12";
+    // parseInt matters: comparing the raw strings ("9" <= "10") is false.
+    const start = parseInt(localStorage.getItem(`${dateString}-taskStart`), 10) || 1;
+    const amount = parseInt(localStorage.getItem(`${dateString}-taskAmount`), 10) || 0;
+    const tasks = [];
+
+    for (let k = start; k <= amount; k++) {
+        const title = localStorage.getItem(`${dateString}-task${k}`);
+        if (title === null) continue;
+        tasks.push({
+            index: k,
+            title,
+            time: localStorage.getItem(`${dateString}-time${k}`) || "",
+            desc: localStorage.getItem(`${dateString}-desc${k}`) || "",
+            addy: localStorage.getItem(`${dateString}-addy${k}`) || "",
+        });
     }
 
-    timeStr += minuteNum < 10 ? `:0${minuteNum}` : `:${minuteNum}`;
-    timeStr += hourNum >= 12 ? " pm" : " am";
-    return timeStr;
+    const rank = (t) => {
+        const minutes = timeToMinutes(t.time);
+        return minutes === null ? Infinity : minutes;
+    };
+    tasks.sort((a, b) => rank(a) - rank(b) || a.index - b.index);
+    return tasks;
 }
 
 /**
- * Attaches event listeners to navigation and meal-related buttons.
+ * Adds a task to the end of a day's list.
+ * Parameter: {string} date - YYYY-MM-DD
+ * Parameter: {{title, desc, time, addy}} task - time is already formatted ("5:30 pm")
+ * @returns {number} The slot the task was stored in.
  */
-
-function makeButtons() {
-    document.getElementById("back").addEventListener("click", () => updateOnScreen(-1));
-    document.getElementById("next").addEventListener("click", () => updateOnScreen(1));
-    document.getElementById("create-Meal").addEventListener("click", () => openCreateMealPopup());
-    document.getElementById("log-Meal").addEventListener("click", () => openLogMealPopup());
-    document.getElementById("view-Meals").addEventListener("click", () => openViewMealsPopup());
-    document.getElementById("set-calorie-goal").addEventListener("click", () => openSetCalorieGoalPopup());
-}
-
-function generateDateString(day, bool) {
-    // Determines whether to use real date or on-screen date
-    let realDate = bool || false;
-    let dateString;
-
-    if (!realDate) {
-        let date = new Date(onScreenDate.getFullYear(), onScreenDate.getMonth(), day);
-        if (parseInt(date.getMonth() + 1) < 10) {
-            dateString = `${date.getFullYear()}-0${date.getMonth() + 1}`;
-        } else {
-            dateString = `${date.getFullYear()}-${date.getMonth() + 1}`;
-        }
-
-        if (parseInt(date.getDate()) < 10) {
-            dateString = `${dateString}-0${date.getDate()}`;
-        } else {
-            dateString = `${dateString}-${date.getDate()}`;
-        }
+function appendTaskToDate(date, task) {
+    let slot;
+    if (!doesDayHaveTasks(date)) {
+        localStorage.setItem(`${date}-taskStart`, "1");
+        slot = 1;
     } else {
-        let trueDate = new Date();
-        let date = new Date(trueDate.getFullYear(), trueDate.getMonth(), day);
+        slot = parseInt(localStorage.getItem(`${date}-taskAmount`), 10) + 1;
+    }
+    localStorage.setItem(`${date}-taskAmount`, String(slot));
+    writeTaskSlot(date, slot, task);
+    return slot;
+}
 
-        if (parseInt(date.getMonth()) < 10) {
-            dateString = `${date.getFullYear()}-0${date.getMonth() + 1}`;
-        } else {
-            dateString = `${date.getFullYear()}-${date.getMonth() + 1}`;
-        }
+function writeTaskSlot(date, slot, task) {
+    localStorage.setItem(`${date}-task${slot}`, task.title);
+    localStorage.setItem(`${date}-desc${slot}`, task.desc || "");
+    localStorage.setItem(`${date}-time${slot}`, task.time);
+    localStorage.setItem(`${date}-addy${slot}`, task.addy || "");
+}
 
-        if (parseInt(date.getDate()) < 10) {
-            dateString = `${dateString}-0${date.getDate()}`;
-        } else {
-            dateString = `${dateString}-${date.getDate()}`;
+/**
+ * Reads the add/edit task form and saves the task (new or edited).
+ * Parameter: {number} taskNumb - Slot of the task being edited (0 for a new task).
+ * Parameter: {string} oldDate - The date the task had before editing.
+ * @returns {boolean} true if a task was saved, false if the form was incomplete.
+ */
+function addTask(taskNumb, oldDate) {
+    const date = document.getElementById("date").value;
+    const rawTime = document.getElementById("time").value;
+    const address = document.getElementById("location").value.trim();
+    const desc = document.getElementById("desc").value.trim();
+    const title = document.getElementById("title").value.trim();
+
+    if (!title || !date || !rawTime) return false;
+
+    const task = { title, desc, time: fixTime(rawTime), addy: address };
+
+    if (taskNumb && oldDate === date) {
+        // Editing without changing the date: overwrite that slot and leave the
+        // rest of the day alone (v1.0 reset taskAmount here and hid other tasks).
+        writeTaskSlot(date, taskNumb, task);
+        return true;
+    }
+
+    appendTaskToDate(date, task);
+    if (taskNumb && oldDate && oldDate !== date) {
+        removeTaskData(oldDate, taskNumb);
+    }
+    return true;
+}
+
+/**
+ * Removes a task from localStorage without touching the screen.
+ * The first task of the day is moved into the freed slot, so the list never has holes.
+ */
+function removeTaskData(when, which) {
+    const taskStart = parseInt(localStorage.getItem(`${when}-taskStart`), 10);
+    if (isNaN(taskStart)) return;
+
+    localStorage.setItem(`${when}-task${which}`, localStorage.getItem(`${when}-task${taskStart}`));
+    localStorage.setItem(`${when}-desc${which}`, localStorage.getItem(`${when}-desc${taskStart}`));
+    localStorage.setItem(`${when}-time${which}`, localStorage.getItem(`${when}-time${taskStart}`));
+    localStorage.setItem(`${when}-addy${which}`, localStorage.getItem(`${when}-addy${taskStart}`));
+    localStorage.setItem(`${when}-taskStart`, taskStart + 1);
+
+    localStorage.removeItem(`${when}-task${taskStart}`);
+    localStorage.removeItem(`${when}-desc${taskStart}`);
+    localStorage.removeItem(`${when}-time${taskStart}`);
+    localStorage.removeItem(`${when}-addy${taskStart}`);
+}
+
+/**
+ * Removes a task and refreshes the calendar and upcoming list (when they exist).
+ * Parameter: {string} when - The date string of the task.
+ * Parameter: {number} which - The task slot to remove.
+ */
+function removeTask(when, which) {
+    removeTaskData(when, which);
+    if (typeof refreshTaskViews === "function") refreshTaskViews();
+}
+
+/**
+ * Fills the "Upcoming Events" box with up to 5 tasks from the next 8 days.
+ * Tasks that already happened earlier today are skipped.
+ */
+function populateUpcomingEvents() {
+    const now = new Date();
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const section = document.getElementById("upcoming-event-sect");
+    let taskCount = 0;
+
+    section.innerHTML = `<p id="no-Tasks" class="empty-note">Nothing to do...</p>`;
+
+    for (let i = 0; i < 8 && taskCount < 5; i++) {
+        const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+        const dateString = formatLocalDate(day);
+        const label = day.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+
+        for (const task of getTasksForDate(dateString)) {
+            if (taskCount >= 5) break;
+            const minutes = timeToMinutes(task.time);
+            if (i === 0 && minutes !== null && minutes < nowMinutes) continue;
+
+            const card = document.createElement("article");
+            card.className = "upcoming-event";
+            card.innerHTML = `
+                <p class="event-title">${escapeHtml(task.title)}</p>
+                <p class="event-meta">${escapeHtml(label)} &middot; ${escapeHtml(task.time)}</p>
+                ${task.addy ? `<p class="event-where">${escapeHtml(task.addy)}</p>` : ""}
+                ${task.desc ? `<p class="event-desc">${escapeHtml(task.desc)}</p>` : ""}
+            `;
+            section.appendChild(card);
+            taskCount++;
         }
     }
 
-    return dateString;
+    document.getElementById("no-Tasks").textContent = taskCount > 0 ? "" : "Nothing to do...";
+    section.classList.toggle("has-events", taskCount > 0);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Day ratings and streaks                                                   */
+/* ------------------------------------------------------------------------- */
+
+/**
+ * Counts consecutive days rated "good", ending today.
+ * If today hasn't been rated yet the count starts from yesterday, so the
+ * streak doesn't read 0 every morning. A "decent" or "bad" today ends it.
+ * Parameter: {Date} today - Defaults to the current date.
+ */
+function calculateStreak(today) {
+    const day = today ? new Date(today) : new Date();
+    day.setHours(0, 0, 0, 0);
+
+    if (localStorage.getItem(`${formatLocalDate(day)}-stat`) === null) {
+        day.setDate(day.getDate() - 1);
+    }
+
+    let streak = 0;
+    while (localStorage.getItem(`${formatLocalDate(day)}-stat`) === "good") {
+        streak++;
+        day.setDate(day.getDate() - 1);
+    }
+    return streak;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Calories                                                                  */
+/* ------------------------------------------------------------------------- */
+
+/** Calories recorded for a YYYY-MM-DD date (manual +/- buttons and logged meals). */
+function getCaloriesForDate(dateString) {
+    return parseInt(localStorage.getItem(`calories-${dateString}`), 10) || 0;
+}
+
+/** Adds (or subtracts) calories for a date. Never goes below 0. Returns the new total. */
+function addCaloriesToDate(dateString, change) {
+    const total = Math.max(getCaloriesForDate(dateString) + (parseInt(change, 10) || 0), 0);
+    localStorage.setItem(`calories-${dateString}`, total);
+    return total;
 }
 
 if (typeof module !== "undefined" && typeof module.exports !== "undefined") {
-    module.exports = { generateDateString, doesDayHaveTasks, addTask, removeTask, populateUpcomingEvents, fixTime };
+    module.exports = {
+        generateDateString,
+        doesDayHaveTasks,
+        addTask,
+        removeTask,
+        removeTaskData,
+        populateUpcomingEvents,
+        fixTime,
+        escapeHtml,
+        formatLocalDate,
+        timeToMinutes,
+        timeTo24Hour,
+        getTasksForDate,
+        appendTaskToDate,
+        calculateStreak,
+        getCaloriesForDate,
+        addCaloriesToDate,
+    };
 }

@@ -1,176 +1,169 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <!-- Character encoding and viewport settings -->
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
-    <!-- Page title and styling -->
-    <title>Task Manager</title>
+
+    <title>Iron Man Planner</title>
     <link rel="stylesheet" href="styles.css" />
-    
-    <!-- Favicon for the browser tab -->
-    <link rel="icon" type="image/x-icon" href="personal_planner_icon.ico" />
+
+    <!-- Icons: SVG for modern browsers, .ico and touch icon as fallbacks -->
+    <link rel="icon" href="assets/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+
+    <!-- Applies the saved theme before the page paints (no flash of the wrong colors) -->
+    <script src="JavaScript/theme.js"></script>
   </head>
 
   <body>
-    <!-- Main content container with grid layout -->
-    <main class="grid-layout">
-      <!-- Header section -->
-      <header id="head">
-        <h1>Iron Man Planner</h1>
-        
-        <!-- Options dropdown -->
+    <a class="skip-link" href="#calendar">Skip to calendar</a>
+
+    <div class="app">
+      <header id="head" class="app-header">
+        <a class="brand" href="./" aria-label="Iron Man Planner">
+          <svg class="brand-mark" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M32 21 C28.5 17.2 21 16 15.2 21.2 C8.6 27.2 9.2 38.5 15 46.8 C19 52.6 23.6 55.6 28 54.4 C30 53.9 31 53 32 53 C33 53 34 53.9 36 54.4 C40.4 55.6 45 52.6 49 46.8 C54.8 38.5 55.4 27.2 48.8 21.2 C43 16 35.5 17.2 32 21Z" />
+            <path d="M32 21 C32 15 33 11.5 35.5 9" />
+            <path d="M36.5 10.5 C39 5.5 45.5 4.5 50 7 C48.5 12.5 41.5 14.5 36.5 10.5Z" />
+          </svg>
+          <span class="brand-name">Iron Man <span class="brand-sub">Planner</span></span>
+        </a>
+
+        <!-- Options menu -->
         <div class="option">
-          <button class="optionbtn" id="optionMenu">
-            <img src="personal_planner_icon.ico" alt="options_button" />
+          <button class="optionbtn" id="optionMenu" aria-haspopup="true" aria-expanded="false" aria-controls="option-content" aria-label="Options">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.2" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z" />
+            </svg>
           </button>
-          <div class="option-content">
-            <br />
-            Options:
-            <hr />
-            <!-- Theme selection dropdown -->
-            <label for="theme-select">Select Theme:</label>
-            <select
-              id="themes"
-              class="themes"
-              name="theme-select"
-              onchange="updateTheme()"
-            >
-              <option value="Clear Sky">Clear Sky</option>
-              <option value="Lavender">Lavender</option>
-              <option value="Spring">Spring</option>
-              <option value="Crimson">Crimson</option>
-              <option value="Forest">Forest</option>
-              <option value="Deep Ocean">Deep Ocean</option>
-              <option value="Custom">Custom</option>
-            </select>
-            <hr style="width: 80%;">
-            <!-- Buttons to save and load data -->
-            Saving and Loading:
-            <button id="saveButton" onclick="downloadSave()">Save To File</button>
-            <button id="loadButton" onclick="uploadSavePopup()">Upload A File</button>
-            <hr style="width: 80%;">
-            <!-- Button to clear local storage -->
-             Clearing Data:
-            <button class="clearcookiesBtn" onclick="clearCookies()">
-              Clear Cookies
-            </button>
+          <div class="option-content" id="option-content">
+            <div class="menu-group">
+              <label for="themes" class="menu-label">Theme</label>
+              <select id="themes" class="themes" name="theme-select">
+                <option value="Deep Ocean">Deep Ocean</option>
+                <option value="Clear Sky">Clear Sky</option>
+                <option value="Lavender">Lavender</option>
+                <option value="Spring">Spring</option>
+                <option value="Crimson">Crimson</option>
+                <option value="Forest">Forest</option>
+                <option value="Custom">Custom</option>
+              </select>
+              <button type="button" class="menu-item" id="customize-theme-btn">Customize colors</button>
+            </div>
+            <div class="menu-group">
+              <p class="menu-label">Backup</p>
+              <button type="button" class="menu-item" id="saveButton">Save to file</button>
+              <button type="button" class="menu-item" id="loadButton">Load from file</button>
+            </div>
+            <div class="menu-group">
+              <p class="menu-label">Data</p>
+              <button type="button" class="menu-item" id="clear-old-btn">Clear data older than 6 months</button>
+              <button type="button" class="menu-item danger" id="reset-btn">Reset all data</button>
+            </div>
           </div>
         </div>
       </header>
 
-      <!-- Sidebar section for weather, streaks, and features -->
-      <section class="sidebar">
-        <!-- Weather information display -->
-        <p id="weather-info">Loading weather...</p>
-        
-        <!-- Upcoming events section -->
-        <div class="streak" id="upcoming-event-sect">
-        <h2><u>Upcoming Events</u></h2>
-        <p id="no-Tasks">Nothing to do...</p>
-          
-        </div>
-
-        <!-- Calorie tracking -->
-        <div class ="calorie-section">
-          <div class="streak-section">
-            <h2><u>Calories</u></h2>
-            <p>Todays Calories: <span id="today-calories">0</span></p>
-            <!-- remaining calories for a user -->
-            <p>Calories Remaining: <span id="calories-remaining">0</span></p>
-            <p>Daily Calorie Goal: <span id="daily-goal">0</span></p>
-
-            <button class="sidebarBtn" id="set-calorie-goal">Set Daily Calorie Goal</button>
+      <main class="grid-layout">
+        <!-- Sidebar: today at a glance -->
+        <section class="sidebar" aria-label="Today">
+          <div class="side-section">
+            <div id="weather-info">Loading weather...</div>
           </div>
-        </div>
-        <hr />
 
-        <!-- Workouts section -->
-        <div class="streak-section">
-          <h2><u>Workouts</u></h2>
-          <button class="sidebarBtn" onclick="workoutPopup()">Workouts</button>
-          <br />
-          <br />
-          <button class="sidebarBtn" onclick="routinePopup()">Rountines</button>
-        </div>
-        <hr />
+          <div class="side-section">
+            <h2>Coming up</h2>
+            <div id="upcoming-event-sect">
+              <p id="no-Tasks" class="empty-note">Nothing to do...</p>
+            </div>
+          </div>
 
-        <!-- Meals section -->
-        <div class="streak-section">
-          <h2><u>Meals</u></h2>
-          <button class="sidebarBtn" id="create-Meal">Create Meal</button>
-          <br />
-          <br />
-          <button class="sidebarBtn" id="log-Meal">Log Meal</button>
-          <br />
-          <br />
-          <button class="sidebarBtn" id="view-Meals">View Meals</button>
-        </div>
+          <div class="side-section">
+            <h2>Nutrition</h2>
+            <div class="calorie-section">
+              <p class="calorie-headline">
+                <span id="today-calories">0</span>
+                <span class="unit">of <span id="daily-goal">0</span> kcal</span>
+              </p>
+              <div class="progress" role="progressbar" aria-label="Calories eaten today" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="calorie-bar" class="progress-fill"></div>
+              </div>
+              <p class="calorie-sub"><span id="calories-remaining">0</span> kcal remaining <span id="calorie-note" class="muted"></span></p>
+              <div id="macro-summary" class="macro-row"></div>
+              <button type="button" class="btn btn-secondary btn-sm" id="set-calorie-goal">Set daily goal</button>
+            </div>
+            <div class="button-stack">
+              <button type="button" class="btn btn-secondary" id="log-Meal">Log meal</button>
+              <button type="button" class="btn btn-secondary" id="create-Meal">Create meal</button>
+              <button type="button" class="btn btn-ghost" id="view-Meals">View meals</button>
+            </div>
+          </div>
 
-        <hr />
-        
-        <!-- Streak tracking -->
-        <div class="streak-section">
-          <h2><u>Streaks</u></h2>
-          <p>Current: <span id="streak-count">0</span> Days</p>
-          <p>Highest: <span id="peak-streak">0</span> Days</p>
-        </div>
-        <hr />
+          <div class="side-section">
+            <h2>Training</h2>
+            <div class="button-stack">
+              <button type="button" class="btn btn-secondary" id="workouts-btn">Workouts</button>
+              <button type="button" class="btn btn-secondary" id="routines-btn">Routines</button>
+            </div>
+          </div>
 
-        <!-- Footer note in sidebar -->
-        <div class="streak-section">
-          <p>Iron Man Planner 2025</p>
-        </div>
-        <hr />
-      </section>
+          <div class="side-section streak-section">
+            <h2>Streak</h2>
+            <p class="streak-figure"><span id="streak-count">0</span> <span class="unit">days in a row</span></p>
+            <div id="streak-chain" class="streak-chain" role="img" aria-label="Your last 14 days"></div>
+            <p class="streak-best">Best: <span id="peak-streak">0</span> days</p>
+            <p class="hint">Rate a day Good to keep the chain going.</p>
+          </div>
 
-      <!-- Calendar section -->
-      <section class="calendar-section">
-        <!-- Current month display -->
-        <h2 class="month">
-          Your Calendar for <span id="current-month"></span>
-        </h2>
+          <p class="side-footer">Iron Man Planner &copy; <span id="footer-year">2026</span></p>
+        </section>
 
-        <!-- Navigation buttons for months -->
-        <button class="monthChangeBtn" id="back">← Previous</button>
-        <button class="monthChangeBtn" id="next">Next →</button>
+        <!-- Calendar -->
+        <section class="calendar-section">
+          <div class="cal-head">
+            <h2 class="month"><span id="current-month"></span></h2>
+            <div class="cal-nav">
+              <button type="button" class="btn btn-secondary btn-sm monthChangeBtn" id="back" aria-label="Previous month">&lsaquo; Prev</button>
+              <button type="button" class="btn btn-secondary btn-sm monthChangeBtn" id="today-btn">Today</button>
+              <button type="button" class="btn btn-secondary btn-sm monthChangeBtn" id="next" aria-label="Next month">Next &rsaquo;</button>
+            </div>
+          </div>
 
-        <!-- Weekday labels -->
-        <div class="day-labels">
-          <div class="day">Sunday</div>
-          <div class="day">Monday</div>
-          <div class="day">Tuesday</div>
-          <div class="day">Wednesday</div>
-          <div class="day">Thursday</div>
-          <div class="day">Friday</div>
-          <div class="day">Saturday</div>
-        </div>
+          <div class="day-labels" aria-hidden="true">
+            <div class="day"><span class="long">Sunday</span><span class="short">Sun</span></div>
+            <div class="day"><span class="long">Monday</span><span class="short">Mon</span></div>
+            <div class="day"><span class="long">Tuesday</span><span class="short">Tue</span></div>
+            <div class="day"><span class="long">Wednesday</span><span class="short">Wed</span></div>
+            <div class="day"><span class="long">Thursday</span><span class="short">Thu</span></div>
+            <div class="day"><span class="long">Friday</span><span class="short">Fri</span></div>
+            <div class="day"><span class="long">Saturday</span><span class="short">Sat</span></div>
+          </div>
 
-        <!-- Calendar grid container -->
-        <div class="calendar" id="calendar"></div>
-      </section>
-    </main>
+          <div class="calendar" id="calendar"></div>
+        </section>
+      </main>
+    </div>
 
-    <!-- Button to add a new task -->
-    <button class="add-task" id="add-task" onclick="addTaskPopup()">+ Add Task</button>
+    <button type="button" class="add-task" id="add-task">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      Add task
+    </button>
 
-    <!-- Overlay for popup background -->
-    <div id="overlay-bg" class="overlay-bg" onclick="closePopup()"></div>
-
-    <!-- Popup window container -->
-    <div id="popup" class="popup-overlay">
+    <!-- Popup window and its backdrop -->
+    <div id="overlay-bg" class="overlay-bg"></div>
+    <div id="popup" class="popup-overlay" role="dialog" aria-modal="true" aria-label="Dialog">
       <div id="popup-content"></div>
     </div>
 
+    <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
     <!-- JavaScript files for functionality -->
     <script src="JavaScript/script.js"></script>
-    <script src="JavaScript/workout.js"></script>
-    <script src="JavaScript/calendar.js"></script>
-	  <script src="JavaScript/meals.js"></script>
-    <script src="JavaScript/theme.js"></script>
     <script src="JavaScript/testedFunctions.js"></script>
-    <script src="JavaScript/calories.js"></script>
-
+    <script src="JavaScript/calendar.js"></script>
+    <script src="JavaScript/meals.js"></script>
+    <script src="JavaScript/workout.js"></script>
   </body>
 </html>
