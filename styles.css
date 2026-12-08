@@ -43,6 +43,20 @@
 
 html {
     -webkit-text-size-adjust: 100%;
+    /* The page can't be pulled past its top or bottom (the rubber-band bounce),
+       and if it ever shows, the color behind it matches the theme. */
+    background: var(--bg-calendar);
+}
+
+html,
+body {
+    overscroll-behavior: none;
+}
+
+/* Scrolling inside the sidebar or a popup never drags the page behind it */
+.sidebar,
+.popup-overlay {
+    overscroll-behavior: contain;
 }
 
 /* Scrollbars: thin, no track, tinted from the text color so they suit every theme.
